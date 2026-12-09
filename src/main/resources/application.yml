@@ -28,6 +28,10 @@ spring:
   mvc:
     problemdetails:
       enabled: false
+  data:
+    web:
+      pageable:
+        max-page-size: 200
 
 server:
   port: ${SERVER_PORT:8080}
