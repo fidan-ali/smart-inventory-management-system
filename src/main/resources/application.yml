@@ -6,7 +6,9 @@ spring:
     exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   docker:
     compose:
-      # development only (spring-boot-docker-compose is a developmentOnly dependency)
+      # Local development: start PostgreSQL from compose.dev.yaml and use it. Disabled in the Docker image;
+      # set SPRING_DOCKER_COMPOSE_ENABLED=false (and DB_URL, DB_USERNAME, DB_PASSWORD) when running the jar elsewhere.
+      enabled: ${SPRING_DOCKER_COMPOSE_ENABLED:true}
       file: compose.dev.yaml
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/inventory}

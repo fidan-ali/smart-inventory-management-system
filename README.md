@@ -66,11 +66,15 @@ docker compose up --build
 ```
 
 `bootRun` starts a PostgreSQL container from `compose.dev.yaml` by itself (Spring Boot Docker Compose
-support), connects to it, and stops it again when the app stops. The database uses a random host port, so
+support), connects to it, and stops it again when the app stops. Running `InventoryManagementApplication`
+from IntelliJ works the same way: just keep Docker Desktop running (and open the project at its root folder). The database uses a random host port, so
 a PostgreSQL already running on 5432 does not interfere. Data survives restarts in a Docker volume.
 
 Either way the API is on <http://localhost:8080> and Swagger UI on <http://localhost:8080/swagger-ui.html>.
 The schema is created by Liquibase on startup. Check it with `curl http://localhost:8080/actuator/health`.
+
+Running the jar elsewhere (not through Gradle or an IDE)? Set `SPRING_DOCKER_COMPOSE_ENABLED=false` and provide
+`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`; the Docker image already does this.
 
 Port 8080 busy? `APP_PORT=8081 docker compose up --build` or `SERVER_PORT=8081 ./gradlew bootRun`.
 
