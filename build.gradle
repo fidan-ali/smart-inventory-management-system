@@ -41,6 +41,9 @@ dependencies {
     runtimeOnly "io.jsonwebtoken:jjwt-jackson:${jjwtVersion}"
     runtimeOnly 'org.postgresql:postgresql'
 
+    // `./gradlew bootRun` starts compose.dev.yaml (PostgreSQL) automatically; not packaged into the jar
+    developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
+
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'

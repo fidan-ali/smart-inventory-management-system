@@ -1,6 +1,13 @@
 spring:
   application:
     name: horeca-inventory
+  autoconfigure:
+    # JWT is the only authentication mechanism; skip the default in-memory user and its generated password
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+  docker:
+    compose:
+      # development only (spring-boot-docker-compose is a developmentOnly dependency)
+      file: compose.dev.yaml
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/inventory}
     username: ${DB_USERNAME:inventory}
@@ -52,9 +59,11 @@ management:
 
 springdoc:
   swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
     path: /swagger-ui.html
     operations-sorter: method
   api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
     path: /v3/api-docs
 
 security:
