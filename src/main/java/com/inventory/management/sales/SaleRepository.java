@@ -19,6 +19,4 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
             where s.businessId = :businessId and s.createdAt >= :from and s.createdAt < :toExclusive
             """)
     Page<Sale> findPage(Long businessId, Instant from, Instant toExclusive, Pageable pageable);
-
-    long countByBusinessId(Long businessId);
 }

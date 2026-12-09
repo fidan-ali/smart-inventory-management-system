@@ -1,0 +1,24 @@
+# PostgreSQL only, used by `./gradlew bootRun` (Spring Boot Docker Compose support starts it
+# automatically and wires the datasource to it). The host port is assigned randomly, so it never
+# clashes with a PostgreSQL that is already running on 5432. Development use only.
+name: horeca-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: inventory
+    ports:
+      - "5432"
+    volumes:
+      - horeca-dev-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  horeca-dev-data:

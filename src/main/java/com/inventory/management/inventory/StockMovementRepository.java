@@ -12,8 +12,6 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
 
     List<StockMovement> findAllByReferenceIdAndMovementType(Long referenceId, MovementType movementType);
 
-    long countByInventoryId(Long inventoryId);
-
     static Specification<StockMovement> ofBusiness(Long businessId) {
         return (root, query, cb) -> cb.equal(root.get("businessId"), businessId);
     }

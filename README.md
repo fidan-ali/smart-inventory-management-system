@@ -49,39 +49,56 @@ Details in [docs/database-design.md](docs/database-design.md).
 - JDK 21
 - Docker (for Docker Compose and for Testcontainers-based tests)
 
-## Local setup
+## Quick start
+
+Prerequisites: Docker running, and JDK 21 only if you start the app with Gradle.
+
+**Option A, everything in Docker (no setup, no `.env` needed):**
 
 ```bash
-cp .env.example .env        # then edit DB_PASSWORD and JWT_SECRET
-docker compose up -d postgres
+docker compose up --build
 ```
 
-Run the application against the compose database:
+**Option B, run the app with Gradle (or from your IDE):**
 
 ```bash
-export DB_PASSWORD=<value from .env> JWT_SECRET=<value from .env>
 ./gradlew bootRun
 ```
 
-The schema is created by Liquibase on startup.
+`bootRun` starts a PostgreSQL container from `compose.dev.yaml` by itself (Spring Boot Docker Compose
+support), connects to it, and stops it again when the app stops. The database uses a random host port, so
+a PostgreSQL already running on 5432 does not interfere. Data survives restarts in a Docker volume.
 
-## Docker setup
+Either way the API is on <http://localhost:8080> and Swagger UI on <http://localhost:8080/swagger-ui.html>.
+The schema is created by Liquibase on startup. Check it with `curl http://localhost:8080/actuator/health`.
 
-```bash
-cp .env.example .env        # set DB_PASSWORD and JWT_SECRET
-docker compose up -d --build
-docker compose ps           # both services should become "healthy"
-```
+Port 8080 busy? `APP_PORT=8081 docker compose up --build` or `SERVER_PORT=8081 ./gradlew bootRun`.
 
-The API is on <http://localhost:8080>. Stop with `docker compose down` (add `-v` to also delete the database volume).
+To stop: `Ctrl+C` for `bootRun`; `docker compose down` for Docker (add `-v` to also delete the database volume).
+
+### Defaults and overrides
+
+The built-in database password and JWT secret are **for local development only**. To override them, copy
+`.env.example` to `.env` (git-ignored) and edit it; `docker compose` reads it automatically. Never reuse
+the defaults on a shared or deployed environment.
+
+### Postman
+
+Import `docs/postman/HoReCa-Inventory.postman_collection.json` (Postman, File, Import). It contains the full
+flow in order: register, business, products, inventory, recipe, sales with automatic deduction,
+low-stock notification, suppliers, reports and tenant isolation checks. It keeps its state in collection
+variables, so no environment is needed. Start the API first, then run the collection with the Runner.
 
 ## Environment variables
 
 | Variable | Default | Description |
 |---|---|---|
 | `DB_URL` | `jdbc:postgresql://localhost:5432/inventory` | JDBC URL |
-| `DB_USERNAME` / `DB_PASSWORD` | `inventory` / `inventory` | Database credentials (compose requires `DB_PASSWORD`) |
-| `JWT_SECRET` | development placeholder | HMAC key, **at least 32 characters**; always override outside local development |
+| `DB_USERNAME` / `DB_PASSWORD` | `inventory` / `inventory` | Database credentials |
+| `DB_PORT` | `55432` | Host port of the compose database (bound to 127.0.0.1) |
+| `APP_PORT` | `8080` | Host port of the app in `docker compose` |
+| `SWAGGER_ENABLED` | `true` | Set `false` to disable Swagger UI and `/v3/api-docs` in production |
+| `JWT_SECRET` | development placeholder (compose and `application.yml`) | HMAC key, **at least 32 characters**; always override outside local development |
 | `JWT_EXPIRATION` | `PT1H` | Access token lifetime (ISO-8601 duration) |
 | `SERVER_PORT` | `8080` | HTTP port |
 | `SCHEDULING_ENABLED` | `true` | Enables the SSE heartbeat job |

@@ -1,14 +1,21 @@
+# Full stack: PostgreSQL + the application image.
+#   docker compose up --build
+# Works without any .env file; the defaults below are for local development only.
+# Override DB_PASSWORD and JWT_SECRET (see .env.example) for anything shared or deployed.
+name: horeca
+
 services:
   postgres:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${DB_NAME:-inventory}
       POSTGRES_USER: ${DB_USERNAME:-inventory}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set (copy .env.example to .env)}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-inventory}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     ports:
-      - "${DB_PORT:-5432}:5432"
+      # Only bound to localhost, on an unusual host port so it does not clash with a local PostgreSQL on 5432.
+      - "127.0.0.1:${DB_PORT:-55432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -23,8 +30,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-inventory}
       DB_USERNAME: ${DB_USERNAME:-inventory}
-      DB_PASSWORD: ${DB_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set (at least 32 characters)}
+      DB_PASSWORD: ${DB_PASSWORD:-inventory}
+      JWT_SECRET: ${JWT_SECRET:-local-dev-only-secret-change-me-0123456789-abcdef}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-PT1H}
     ports:
       - "${APP_PORT:-8080}:8080"
