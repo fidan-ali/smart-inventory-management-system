@@ -1,0 +1,11 @@
+app:
+  scheduling:
+    enabled: false
+security:
+  jwt:
+    secret: test-secret-key-that-is-long-enough-0123456789
+    expiration: PT1H
+logging:
+  level:
+    org.testcontainers: WARN
+    com.github.dockerjava: WARN
