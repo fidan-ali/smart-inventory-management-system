@@ -47,4 +47,22 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "10000"))
     @Query("select i from Inventory i where i.businessId = :businessId and i.id in :ids order by i.id")
     List<Inventory> lockAllForUpdate(Long businessId, Collection<Long> ids);
+
+    @Query("""
+            select i from Inventory i join fetch i.product
+            where i.businessId = :businessId and i.currentQuantity <= 0
+            order by i.product.name
+            """)
+    List<Inventory> findOutOfStock(Long businessId);
+
+    @Query("""
+            select count(i) from Inventory i where i.businessId = :businessId
+            and i.currentQuantity > 0 and i.currentQuantity <= i.minimumStockThreshold
+            """)
+    long countLow(Long businessId);
+
+    @Query("select count(i) from Inventory i where i.businessId = :businessId and i.currentQuantity <= 0")
+    long countOut(Long businessId);
+
+    long countByBusinessId(Long businessId);
 }
