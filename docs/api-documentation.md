@@ -10,7 +10,7 @@ All paths are prefixed with `/api/v1`. Except `/auth/**`, every endpoint require
 
 - JSON requests and responses; DTOs only, entities are never exposed.
 - Pagination: `?page=0&size=20&sort=field,asc` (max size 200); paged responses have `content`, `page`, `size`, `totalElements`, `totalPages`.
-- Dates: `from` / `to` are inclusive ISO dates (`2026-01-31`, UTC); default is the last 30 days; maximum 366 days.
+- Dates: `from` / `to` are inclusive ISO dates (`2026-01-31`) interpreted in the **business's time zone**; default is the last 30 days; maximum 366 days.
 - Units: `g`, `kg`, `ml`, `L`, `pcs` (case-insensitive).
 - Error body:
 
@@ -47,10 +47,10 @@ All paths are prefixed with `/api/v1`. Except `/auth/**`, every endpoint require
 
 | Method | Path | |
 |---|---|---|
-| POST | `/businesses` | create; caller becomes MANAGER |
+| POST | `/businesses` | create `{name, description?, timeZone?}`; caller becomes MANAGER; `timeZone` is an IANA id, default `Asia/Baku` |
 | GET | `/businesses` | my businesses |
 | GET | `/businesses/{b}` | details with my role |
-| PUT | `/businesses/{b}` | **M** update |
+| PUT | `/businesses/{b}` | **M** update `{name, description?, timeZone?}` |
 | GET | `/businesses/{b}/members` | list members |
 | POST | `/businesses/{b}/members` | **M** add registered user `{email, role}` |
 | PATCH | `/businesses/{b}/members/{userId}` | **M** change role |
@@ -69,7 +69,7 @@ All paths are prefixed with `/api/v1`. Except `/auth/**`, every endpoint require
 | Method | Path | |
 |---|---|---|
 | POST | `/businesses/{b}/inventory` | **M** start tracking `{productId, initialQuantity, minimumStockThreshold, unit?}` |
-| GET | `/businesses/{b}/inventory` | paged current stock |
+| GET | `/businesses/{b}/inventory` | paged current stock; every item includes `trackedSince` (when tracking started) |
 | GET | `/businesses/{b}/inventory/low-stock` | at or below threshold, including out of stock |
 | GET | `/businesses/{b}/inventory/{id}` | one item |
 | POST | `/businesses/{b}/inventory/{id}/stock-in` | `{quantity, unit?, movementType: PURCHASE\|RETURN\|MANUAL_ADJUSTMENT, note?}` (manual adjustment: **M**) |
@@ -124,8 +124,16 @@ SSE needs the `Authorization` header, so browsers must use an EventSource polyfi
 | GET | `/businesses/{b}/reports/inventory-overview` | counts and all items |
 | GET | `/businesses/{b}/reports/out-of-stock` | |
 | GET | `/businesses/{b}/reports/most-consumed?from=&to=&limit=` | consumption by sales |
-| GET | `/businesses/{b}/reports/consumption/{inventoryId}?from=&to=` | daily series for one product |
+| GET | `/businesses/{b}/reports/consumption/{inventoryId}?from=&to=` | `{from, to, timeZone, totalConsumed, daily:[{date, consumed}], outOfStockDays:[date]}`: days without sales are absent from `daily`; `outOfStockDays` lists days on which stock was 0 at any moment |
 | GET | `/businesses/{b}/reports/sales-summary?from=&to=` | count, items sold, revenue per day |
 | GET | `/businesses/{b}/reports/stock-movements?type=&from=&to=` | business-wide ledger, paged |
 
 Low-stock products: `GET /inventory/low-stock`. Sales history: `GET /sales`.
+
+## Development only
+
+| Method | Path | |
+|---|---|---|
+| POST | `/dev/businesses/{b}/sample-sales` | **M**, only when `SAMPLE_DATA_ENABLED=true` (otherwise 404). Body `{days?: 7..365 (default 90), seed?}`. Creates back-dated sales and stock movements marked `sample: true`; 409 if the business already has sales or non-initial stock movements; 422 without an active recipe |
+
+Responses of sales and stock movements carry `sample` (false for real data).
