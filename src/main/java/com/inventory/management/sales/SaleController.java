@@ -1,7 +1,6 @@
 package com.inventory.management.sales;
 
 import com.inventory.management.common.dto.PageResponse;
-import com.inventory.management.common.web.DateRange;
 import com.inventory.management.sales.dto.CreateSaleRequest;
 import com.inventory.management.sales.dto.SaleResponse;
 import com.inventory.management.security.AuthenticatedUser;
@@ -24,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Clock;
 import java.time.LocalDate;
 
 @RestController
@@ -33,11 +31,8 @@ import java.time.LocalDate;
 public class SaleController {
 
     private final SaleService saleService;
-    private final Clock clock;
-
-    public SaleController(SaleService saleService, Clock clock) {
+    public SaleController(SaleService saleService) {
         this.saleService = saleService;
-        this.clock = clock;
     }
 
     @PostMapping
@@ -58,7 +53,7 @@ public class SaleController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return saleService.list(businessId, user.id(), DateRange.of(from, to, clock), pageable);
+        return saleService.list(businessId, user.id(), from, to, pageable);
     }
 
     @GetMapping("/{saleId}")

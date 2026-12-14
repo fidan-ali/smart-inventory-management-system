@@ -9,6 +9,7 @@ public record SaleResponse(
         Long soldBy,
         BigDecimal totalAmount,
         String note,
+        boolean sample,
         Instant createdAt,
         List<SaleItemResponse> items,
         List<IngredientDeductionResponse> deductions) {

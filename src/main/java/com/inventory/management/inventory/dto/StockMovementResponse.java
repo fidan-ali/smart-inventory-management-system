@@ -17,6 +17,7 @@ public record StockMovementResponse(
         MeasurementUnit unit,
         Long referenceId,
         String note,
+        boolean sample,
         Long createdBy,
         Instant createdAt) {
 }

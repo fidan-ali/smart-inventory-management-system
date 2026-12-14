@@ -24,6 +24,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,10 +52,11 @@ public class SaleService {
     private final StockLedger ledger;
     private final BusinessAccessService access;
     private final SaleMapper mapper;
+    private final Clock clock;
 
     public SaleService(SaleRepository saleRepository, RecipeRepository recipeRepository,
                        StockMovementRepository movementRepository, InventoryLocker locker, StockLedger ledger,
-                       BusinessAccessService access, SaleMapper mapper) {
+                       BusinessAccessService access, SaleMapper mapper, Clock clock) {
         this.saleRepository = saleRepository;
         this.recipeRepository = recipeRepository;
         this.movementRepository = movementRepository;
@@ -61,6 +64,7 @@ public class SaleService {
         this.ledger = ledger;
         this.access = access;
         this.mapper = mapper;
+        this.clock = clock;
     }
 
     @Transactional
@@ -134,8 +138,9 @@ public class SaleService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<SaleResponse> list(Long businessId, Long userId, DateRange range, Pageable pageable) {
-        access.requireMember(businessId, userId);
+    public PageResponse<SaleResponse> list(Long businessId, Long userId, LocalDate from, LocalDate to,
+                                           Pageable pageable) {
+        DateRange range = DateRange.of(from, to, access.requireMember(businessId, userId).getBusiness().zoneId(), clock);
         return PageResponse.of(saleRepository.findPage(businessId, range.from(), range.toExclusive(), pageable),
                 sale -> mapper.toResponse(sale, null));
     }

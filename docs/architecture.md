@@ -76,6 +76,19 @@ external system can never affect a sale.
 need more than 4 decimal places instead of silently rounding. Inventory is stored in the product's
 base unit; request units are converted on the way in.
 
+## Day boundary and forecasting data
+
+Timestamps are stored as UTC instants. A reporting "day" is a calendar day in the business's own time zone
+(`business.time_zone`, default `Asia/Baku`): `DateRange` converts inclusive `from`/`to` dates to a half-open instant range
+using that zone, and daily aggregations group with `created_at AT TIME ZONE :zone`. This keeps a café in UTC+4 from
+having its trading day split at 04:00 local time. `OutOfStockDaysCalculator` derives the days an item was out of stock
+from the ledger (balance after each movement, valid until the next one), so forecasting can tell "no sales because zero
+stock" from "no demand".
+
+For development, `devtools.SampleSalesService` (only registered with `app.dev.sample-data.enabled=true`) generates
+months of history through the real `SaleService`/`InventoryService` and then back-dates and flags the rows in one
+transaction; creating in chronological order keeps time order and id order identical, so the ledger stays gap-free.
+
 ## Error handling
 
 `GlobalExceptionHandler` and `JsonSecurityErrorHandler` produce one error shape

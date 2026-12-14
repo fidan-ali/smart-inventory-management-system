@@ -315,7 +315,7 @@
             "url": "{{baseUrl}}/api/v1/businesses",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"HoReCa Coffee Shop {{runId}}\"\n}",
+              "raw": "{\n  \"name\": \"HoReCa Coffee Shop {{runId}}\",\n  \"timeZone\": \"Asia/Baku\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -331,7 +331,8 @@
                 "exec": [
                   "pm.test('Status is 201', () => pm.response.to.have.status(201));",
                   "pm.collectionVariables.set('businessId', pm.response.json().id);",
-                  "pm.test('Creator is MANAGER', () => pm.expect(pm.response.json().myRole).to.eql('MANAGER'));"
+                  "pm.test('Creator is MANAGER', () => pm.expect(pm.response.json().myRole).to.eql('MANAGER'));",
+                  "pm.test('Business time zone is set', () => pm.expect(pm.response.json().timeZone).to.eql('Asia/Baku'));"
                 ]
               }
             }
@@ -620,7 +621,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('beansInvId', pm.response.json().id);"
+                  "pm.collectionVariables.set('beansInvId', pm.response.json().id);",
+                  "pm.test('trackedSince is returned', () => pm.expect(pm.response.json().trackedSince).to.be.a('string'));"
                 ]
               }
             }
@@ -1557,7 +1559,7 @@
           ]
         },
         {
-          "name": "Daily consumption of Coffee Beans",
+          "name": "Daily consumption of Coffee Beans (with out-of-stock days)",
           "request": {
             "method": "GET",
             "header": [],
@@ -1569,7 +1571,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Business-day report', () => { const j = pm.response.json(); pm.expect(j.timeZone).to.eql('Asia/Baku'); pm.expect(j.outOfStockDays).to.be.an('array'); });"
                 ]
               }
             }

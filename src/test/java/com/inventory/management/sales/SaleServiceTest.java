@@ -58,7 +58,7 @@ class SaleServiceTest {
     @BeforeEach
     void setUp() {
         service = new SaleService(saleRepository, recipeRepository, movementRepository, locker, ledger, access,
-                new SaleMapper());
+                new SaleMapper(), java.time.Clock.systemUTC());
         beans = inventory(1L, "Coffee Beans", MeasurementUnit.G, "100");
         milk = inventory(2L, "Milk", MeasurementUnit.ML, "5000");
         latte = recipe(7L, "Latte", true, new RecipeItem(beans, new BigDecimal("18"), MeasurementUnit.G),

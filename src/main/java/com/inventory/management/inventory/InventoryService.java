@@ -22,6 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
@@ -40,10 +42,11 @@ public class InventoryService {
     private final StockLedger ledger;
     private final BusinessAccessService access;
     private final InventoryMapper mapper;
+    private final Clock clock;
 
     public InventoryService(InventoryRepository inventoryRepository, StockMovementRepository movementRepository,
                             ProductRepository productRepository, InventoryLocker locker, StockLedger ledger,
-                            BusinessAccessService access, InventoryMapper mapper) {
+                            BusinessAccessService access, InventoryMapper mapper, Clock clock) {
         this.inventoryRepository = inventoryRepository;
         this.movementRepository = movementRepository;
         this.productRepository = productRepository;
@@ -51,6 +54,7 @@ public class InventoryService {
         this.ledger = ledger;
         this.access = access;
         this.mapper = mapper;
+        this.clock = clock;
     }
 
     @Transactional
@@ -145,8 +149,9 @@ public class InventoryService {
 
     @Transactional(readOnly = true)
     public PageResponse<StockMovementResponse> movements(Long businessId, Long userId, Long inventoryId,
-                                                         MovementType type, DateRange range, Pageable pageable) {
-        access.requireMember(businessId, userId);
+                                                         MovementType type, LocalDate from, LocalDate to,
+                                                         Pageable pageable) {
+        DateRange range = DateRange.of(from, to, access.requireMember(businessId, userId).getBusiness().zoneId(), clock);
         if (inventoryId != null && inventoryRepository.findByIdAndBusinessId(inventoryId, businessId).isEmpty()) {
             throw ResourceNotFoundException.of("Inventory item", inventoryId);
         }

@@ -13,7 +13,7 @@ public class SaleMapper {
 
     public SaleResponse toResponse(Sale sale, List<StockMovement> movements) {
         return new SaleResponse(sale.getId(), sale.getSoldBy(), sale.getTotalAmount(), sale.getNote(),
-                sale.getCreatedAt(), sale.getItems().stream().map(this::toResponse).toList(),
+                sale.isSample(), sale.getCreatedAt(), sale.getItems().stream().map(this::toResponse).toList(),
                 movements == null ? null : movements.stream().map(this::toDeduction).toList());
     }
 

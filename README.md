@@ -101,6 +101,7 @@ variables, so no environment is needed. Start the API first, then run the collec
 | `DB_USERNAME` / `DB_PASSWORD` | `inventory` / `inventory` | Database credentials |
 | `DB_PORT` | `55432` | Host port of the compose database (bound to 127.0.0.1) |
 | `APP_PORT` | `8080` | Host port of the app in `docker compose` |
+| `SAMPLE_DATA_ENABLED` | `false` | Development only: enables `POST /api/v1/dev/businesses/{id}/sample-sales` |
 | `SWAGGER_ENABLED` | `true` | Set `false` to disable Swagger UI and `/v3/api-docs` in production |
 | `JWT_SECRET` | development placeholder (compose and `application.yml`) | HMAC key, **at least 32 characters**; always override outside local development |
 | `JWT_EXPIRATION` | `PT1H` | Access token lifetime (ISO-8601 duration) |
@@ -108,6 +109,45 @@ variables, so no environment is needed. Start the API first, then run the collec
 | `SCHEDULING_ENABLED` | `true` | Enables the SSE heartbeat job |
 
 Secrets are never committed; `.env` is git-ignored and `.env.example` contains placeholders only.
+
+## Data for forecasting (AI insights)
+
+The AI service reads existing endpoints with the logged-in user's bearer token:
+
+| Need | Where |
+|---|---|
+| When stock tracking started | `trackedSince` on every inventory item (`GET /inventory`, `/inventory/{id}`, reports) |
+| Daily consumption | `GET /reports/consumption/{inventoryId}?from=&to=` (`daily`: days without sales are simply absent, i.e. zero) |
+| Days the item was out of stock | `outOfStockDays` in the same response: every day on which stock was 0 at any moment, derived from the stock ledger |
+| Which day a sale belongs to | the business `timeZone` (also returned in the report as `timeZone`) |
+
+**Day boundary (decision).** Timestamps are stored in UTC, but every "day" in reports is a calendar day in the
+**business's own time zone**. Each business has a `timeZone` (IANA id, default `Asia/Baku`, UTC+4); set it when creating a
+business or with `PUT /businesses/{id}`. `from`/`to` query parameters, daily consumption, sales summary, sales history,
+movement history and `outOfStockDays` all use it, so a trading day is never split at 04:00 local time. Changing the zone
+changes how history is grouped, not the stored data.
+
+### Sample data for development
+
+To test forecasting you need months of history, but the sales API always records "now". For development there is an
+**off-by-default** tool that creates back-dated sample sales:
+
+```bash
+SAMPLE_DATA_ENABLED=true ./gradlew bootRun        # or SAMPLE_DATA_ENABLED=true docker compose up --build
+```
+
+Create a business with products, inventory and recipes (for example by running the Postman collection up to the recipes), then:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/dev/businesses/1/sample-sales \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"days": 90, "seed": 42}'
+```
+
+It goes through the real sale and stock code (weekday pattern, slow trend, noise, demand spikes, restocking and a few
+simulated stock-outs), then back-dates everything to the previous `days` days (ending yesterday, in the business time zone).
+Rows are clearly marked: `sample: true` on sales and stock movements in the API, plus a `SAMPLE` note. Rules: manager only; only
+for a business with no sales and no stock movements other than initial stock; alerts raised while generating are discarded;
+the same `seed` gives the same data. The endpoint does not exist unless `SAMPLE_DATA_ENABLED=true`; never enable it in production.
 
 ## Running tests
 
@@ -191,7 +231,7 @@ If the sale fails (for example insufficient milk), everything rolls back, includ
 - Sales are not editable or refundable in the MVP; corrections go through stock movements (`RETURN`, `MANUAL_ADJUSTMENT`).
 - JWT access tokens only; no refresh tokens or token revocation (membership changes do take effect immediately because roles are read per request).
 - No purchasing workflow; suppliers are reference data.
-- Reports use UTC calendar days.
+- Reports use calendar days in the business time zone (default `Asia/Baku`); timestamps are stored in UTC.
 
 ## Future improvements
 

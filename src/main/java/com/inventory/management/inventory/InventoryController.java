@@ -1,7 +1,6 @@
 package com.inventory.management.inventory;
 
 import com.inventory.management.common.dto.PageResponse;
-import com.inventory.management.common.web.DateRange;
 import com.inventory.management.inventory.dto.CreateInventoryRequest;
 import com.inventory.management.inventory.dto.InventoryResponse;
 import com.inventory.management.inventory.dto.StockChangeRequest;
@@ -28,7 +27,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -38,11 +36,8 @@ import java.util.List;
 public class InventoryController {
 
     private final InventoryService inventoryService;
-    private final Clock clock;
-
-    public InventoryController(InventoryService inventoryService, Clock clock) {
+    public InventoryController(InventoryService inventoryService) {
         this.inventoryService = inventoryService;
-        this.clock = clock;
     }
 
     @PostMapping
@@ -109,7 +104,6 @@ public class InventoryController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @ParameterObject @PageableDefault(size = 50, sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return inventoryService.movements(businessId, user.id(), inventoryId, type, DateRange.of(from, to, clock),
-                pageable);
+        return inventoryService.movements(businessId, user.id(), inventoryId, type, from, to, pageable);
     }
 }

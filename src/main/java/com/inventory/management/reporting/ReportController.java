@@ -1,7 +1,6 @@
 package com.inventory.management.reporting;
 
 import com.inventory.management.common.dto.PageResponse;
-import com.inventory.management.common.web.DateRange;
 import com.inventory.management.inventory.MovementType;
 import com.inventory.management.inventory.dto.InventoryResponse;
 import com.inventory.management.inventory.dto.StockMovementResponse;
@@ -24,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -38,11 +36,8 @@ import java.util.List;
 public class ReportController {
 
     private final ReportService reportService;
-    private final Clock clock;
-
-    public ReportController(ReportService reportService, Clock clock) {
+    public ReportController(ReportService reportService) {
         this.reportService = reportService;
-        this.clock = clock;
     }
 
     @GetMapping("/inventory-overview")
@@ -65,7 +60,7 @@ public class ReportController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "10") int limit) {
-        return reportService.mostConsumed(businessId, user.id(), DateRange.of(from, to, clock), limit);
+        return reportService.mostConsumed(businessId, user.id(), from, to, limit);
     }
 
     @GetMapping("/consumption/{inventoryId}")
@@ -75,7 +70,7 @@ public class ReportController {
             @PathVariable Long inventoryId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return reportService.consumption(businessId, user.id(), inventoryId, DateRange.of(from, to, clock));
+        return reportService.consumption(businessId, user.id(), inventoryId, from, to);
     }
 
     @GetMapping("/sales-summary")
@@ -84,7 +79,7 @@ public class ReportController {
             @AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long businessId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return reportService.salesSummary(businessId, user.id(), DateRange.of(from, to, clock));
+        return reportService.salesSummary(businessId, user.id(), from, to);
     }
 
     @GetMapping("/stock-movements")
@@ -96,6 +91,6 @@ public class ReportController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @ParameterObject @PageableDefault(size = 50, sort = "createdAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return reportService.stockMovements(businessId, user.id(), type, DateRange.of(from, to, clock), pageable);
+        return reportService.stockMovements(businessId, user.id(), type, from, to, pageable);
     }
 }

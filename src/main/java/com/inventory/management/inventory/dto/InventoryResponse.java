@@ -15,5 +15,6 @@ public record InventoryResponse(
         BigDecimal minimumStockThreshold,
         MeasurementUnit unit,
         StockStatus status,
+        Instant trackedSince,
         Instant updatedAt) {
 }

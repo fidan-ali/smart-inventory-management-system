@@ -1,6 +1,7 @@
 package com.inventory.management.reporting;
 
 import com.inventory.management.business.BusinessAccessService;
+import com.inventory.management.business.BusinessMembership;
 import com.inventory.management.common.dto.PageResponse;
 import com.inventory.management.common.exception.ResourceNotFoundException;
 import com.inventory.management.common.web.DateRange;
@@ -22,7 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.ZoneOffset;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -36,15 +38,17 @@ public class ReportService {
     private final InventoryService inventoryService;
     private final BusinessAccessService access;
     private final InventoryMapper inventoryMapper;
+    private final Clock clock;
 
     public ReportService(ReportRepository reportRepository, InventoryRepository inventoryRepository,
                          InventoryService inventoryService, BusinessAccessService access,
-                         InventoryMapper inventoryMapper) {
+                         InventoryMapper inventoryMapper, Clock clock) {
         this.reportRepository = reportRepository;
         this.inventoryRepository = inventoryRepository;
         this.inventoryService = inventoryService;
         this.access = access;
         this.inventoryMapper = inventoryMapper;
+        this.clock = clock;
     }
 
     public InventoryOverviewResponse overview(Long businessId, Long userId) {
@@ -62,39 +66,47 @@ public class ReportService {
         return inventoryRepository.findOutOfStock(businessId).stream().map(inventoryMapper::toResponse).toList();
     }
 
-    public List<ConsumptionEntry> mostConsumed(Long businessId, Long userId, DateRange range, int limit) {
-        access.requireMember(businessId, userId);
+    public List<ConsumptionEntry> mostConsumed(Long businessId, Long userId, LocalDate from, LocalDate to, int limit) {
+        DateRange range = rangeOf(access.requireMember(businessId, userId), from, to);
         Pageable top = PageRequest.of(0, Math.max(1, Math.min(limit, MAX_TOP)));
         return reportRepository.mostConsumed(businessId, range.from(), range.toExclusive(), top);
     }
 
-    public ProductConsumptionResponse consumption(Long businessId, Long userId, Long inventoryId, DateRange range) {
-        access.requireMember(businessId, userId);
+    public ProductConsumptionResponse consumption(Long businessId, Long userId, Long inventoryId, LocalDate from,
+                                                  LocalDate to) {
+        DateRange range = rangeOf(access.requireMember(businessId, userId), from, to);
         Inventory inventory = inventoryRepository.findDetailed(inventoryId, businessId)
                 .orElseThrow(() -> ResourceNotFoundException.of("Inventory item", inventoryId));
         List<DailyConsumption> daily = reportRepository
-                .dailyConsumption(businessId, inventoryId, range.from(), range.toExclusive()).stream()
+                .dailyConsumption(businessId, inventoryId, range.from(), range.toExclusive(), range.zone().getId())
+                .stream()
                 .map(d -> new DailyConsumption(d.getDay(), d.getTotal())).toList();
         BigDecimal total = daily.stream().map(DailyConsumption::consumed).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<LocalDate> outOfStockDays = OutOfStockDaysCalculator.calculate(
+                reportRepository.balanceHistory(businessId, inventoryId, range.toExclusive()),
+                inventory.getCurrentQuantity(), inventory.getCreatedAt(), range, clock.instant());
         return new ProductConsumptionResponse(inventoryId, inventory.getProduct().getName(), inventory.getUnit(),
-                range.from().atZone(ZoneOffset.UTC).toLocalDate(),
-                range.toExclusive().minusSeconds(1).atZone(ZoneOffset.UTC).toLocalDate(), total, daily);
+                range.firstDay(), range.lastDay(), range.zone().getId(), total, daily, outOfStockDays);
     }
 
-    public SalesSummaryResponse salesSummary(Long businessId, Long userId, DateRange range) {
-        access.requireMember(businessId, userId);
-        var daily = reportRepository.dailySales(businessId, range.from(), range.toExclusive()).stream()
+    public SalesSummaryResponse salesSummary(Long businessId, Long userId, LocalDate from, LocalDate to) {
+        DateRange range = rangeOf(access.requireMember(businessId, userId), from, to);
+        var daily = reportRepository.dailySales(businessId, range.from(), range.toExclusive(), range.zone().getId())
+                .stream()
                 .map(d -> new SalesSummaryResponse.DailySales(d.getDay(), d.getSalesCount(), d.getRevenue())).toList();
         long count = daily.stream().mapToLong(SalesSummaryResponse.DailySales::salesCount).sum();
         BigDecimal revenue = daily.stream().map(SalesSummaryResponse.DailySales::revenue)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new SalesSummaryResponse(range.from().atZone(ZoneOffset.UTC).toLocalDate(),
-                range.toExclusive().minusSeconds(1).atZone(ZoneOffset.UTC).toLocalDate(), count,
+        return new SalesSummaryResponse(range.firstDay(), range.lastDay(), range.zone().getId(), count,
                 reportRepository.itemsSold(businessId, range.from(), range.toExclusive()), revenue, daily);
     }
 
     public PageResponse<StockMovementResponse> stockMovements(Long businessId, Long userId, MovementType type,
-                                                              DateRange range, Pageable pageable) {
-        return inventoryService.movements(businessId, userId, null, type, range, pageable);
+                                                              LocalDate from, LocalDate to, Pageable pageable) {
+        return inventoryService.movements(businessId, userId, null, type, from, to, pageable);
+    }
+
+    private DateRange rangeOf(BusinessMembership membership, LocalDate from, LocalDate to) {
+        return DateRange.of(from, to, membership.getBusiness().zoneId(), clock);
     }
 }
