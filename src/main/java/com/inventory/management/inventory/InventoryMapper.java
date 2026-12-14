@@ -11,7 +11,7 @@ public class InventoryMapper {
         return new InventoryResponse(inventory.getId(), inventory.getProduct().getId(), inventory.getProduct().getName(),
                 inventory.getProduct().getCategory(), inventory.getCurrentQuantity(),
                 inventory.getMinimumStockThreshold(), inventory.getUnit(), inventory.currentStatus(),
-                inventory.getUpdatedAt());
+                inventory.getCreatedAt(), inventory.getUpdatedAt());
     }
 
     public StockMovementResponse toResponse(StockMovement movement) {
@@ -19,6 +19,6 @@ public class InventoryMapper {
         return new StockMovementResponse(movement.getId(), inventory.getId(), inventory.getProduct().getName(),
                 movement.getMovementType(), movement.getQuantity(), movement.getPreviousQuantity(),
                 movement.getNewQuantity(), inventory.getUnit(), movement.getReferenceId(), movement.getNote(),
-                movement.getCreatedBy(), movement.getCreatedAt());
+                movement.isSample(), movement.getCreatedBy(), movement.getCreatedAt());
     }
 }

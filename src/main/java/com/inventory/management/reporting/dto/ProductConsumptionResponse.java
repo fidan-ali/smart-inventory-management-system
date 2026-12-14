@@ -7,5 +7,6 @@ import java.time.LocalDate;
 import java.util.List;
 
 public record ProductConsumptionResponse(Long inventoryId, String productName, MeasurementUnit unit, LocalDate from,
-                                         LocalDate to, BigDecimal totalConsumed, List<DailyConsumption> daily) {
+                                         LocalDate to, String timeZone, BigDecimal totalConsumed,
+                                         List<DailyConsumption> daily, List<LocalDate> outOfStockDays) {
 }

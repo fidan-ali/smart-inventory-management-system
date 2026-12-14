@@ -11,6 +11,8 @@ import java.util.Optional;
 
 public interface SaleRepository extends JpaRepository<Sale, Long> {
 
+    boolean existsByBusinessId(Long businessId);
+
     @EntityGraph(attributePaths = {"items"})
     Optional<Sale> findWithItemsByIdAndBusinessId(Long id, Long businessId);
 

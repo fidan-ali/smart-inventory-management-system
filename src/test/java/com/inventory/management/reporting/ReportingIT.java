@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -77,7 +78,7 @@ class ReportingIT extends InventoryFixtures {
         JsonNode consumption = getJson("/api/v1/businesses/{b}/reports/consumption/{i}", manager, 200, businessId, beans);
         assertThat(consumption.get("totalConsumed").decimalValue()).isEqualByComparingTo("90");
         assertThat(consumption.get("daily")).hasSize(1);
-        assertThat(consumption.at("/daily/0/date").asText()).isEqualTo(LocalDate.now(ZoneOffset.UTC).toString());
+        assertThat(consumption.at("/daily/0/date").asText()).isEqualTo(LocalDate.now(ZoneId.of("Asia/Baku")).toString());
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.inventory.management.business.dto.UpdateBusinessRequest;
 import com.inventory.management.common.exception.BusinessRuleException;
 import com.inventory.management.common.exception.ConflictException;
 import com.inventory.management.common.exception.ResourceNotFoundException;
+import com.inventory.management.common.web.TimeZones;
 import com.inventory.management.user.User;
 import com.inventory.management.user.UserRepository;
 import org.springframework.stereotype.Service;
@@ -40,7 +41,8 @@ public class BusinessService {
     @Transactional
     public BusinessResponse create(Long userId, CreateBusinessRequest request) {
         User creator = userRepository.findById(userId).orElseThrow(() -> ResourceNotFoundException.of("User", userId));
-        Business business = businessRepository.save(new Business(request.name().trim(), request.description(), userId));
+        Business business = businessRepository.save(new Business(request.name().trim(), request.description(), userId,
+                TimeZones.parse(request.timeZone()).getId()));
         BusinessMembership membership = membershipRepository.save(
                 new BusinessMembership(business, creator, BusinessRole.MANAGER));
         return mapper.toResponse(membership);
@@ -62,6 +64,9 @@ public class BusinessService {
         Business business = membership.getBusiness();
         business.setName(request.name().trim());
         business.setDescription(request.description());
+        if (request.timeZone() != null && !request.timeZone().isBlank()) {
+            business.setTimeZone(TimeZones.parse(request.timeZone()).getId());
+        }
         businessRepository.flush();
         return mapper.toResponse(membership);
     }

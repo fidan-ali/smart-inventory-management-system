@@ -78,6 +78,10 @@ security:
 app:
   scheduling:
     enabled: ${SCHEDULING_ENABLED:true}
+  dev:
+    sample-data:
+      # Development only: POST /api/v1/dev/businesses/{id}/sample-sales creates months of back-dated, flagged sample sales.
+      enabled: ${SAMPLE_DATA_ENABLED:false}
 
 logging:
   level:

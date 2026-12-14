@@ -10,7 +10,7 @@ public class BusinessMapper {
     public BusinessResponse toResponse(BusinessMembership membership) {
         Business business = membership.getBusiness();
         return new BusinessResponse(business.getId(), business.getName(), business.getDescription(),
-                membership.getRole(), business.getCreatedAt());
+                business.getTimeZone(), membership.getRole(), business.getCreatedAt());
     }
 
     public MemberResponse toMemberResponse(BusinessMembership membership) {

@@ -30,9 +30,18 @@ public class Business extends AuditableEntity {
     @Column(name = "created_by", nullable = false, updatable = false)
     private Long createdBy;
 
-    public Business(String name, String description, Long createdBy) {
+    /** IANA time zone used to decide where a reporting day starts and ends. */
+    @Column(name = "time_zone", nullable = false)
+    private String timeZone;
+
+    public Business(String name, String description, Long createdBy, String timeZone) {
         this.name = name;
         this.description = description;
         this.createdBy = createdBy;
+        this.timeZone = timeZone;
+    }
+
+    public java.time.ZoneId zoneId() {
+        return java.time.ZoneId.of(timeZone);
     }
 }

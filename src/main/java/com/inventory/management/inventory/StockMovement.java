@@ -65,6 +65,10 @@ public class StockMovement {
     @Column(name = "created_by", updatable = false)
     private Long createdBy;
 
+    /** True only for rows created by the development-only sample data tool. */
+    @Column(nullable = false, updatable = false)
+    private boolean sample;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
